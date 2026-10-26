@@ -194,6 +194,18 @@ section h2{background:linear-gradient(90deg,#eaf4fd,#dff0fc)}
 .slogan .hd{display:block;font-size:17px;line-height:2;font-weight:700}
 .slogan small{display:block;font-size:11px;color:var(--mute);margin-top:2px}
 .slogan:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.plan{padding:8px 14px 6px;font-size:13.5px;line-height:1.9;border-top:1px solid var(--line)}
+.plan b{color:var(--g);display:block}
+.plan .plh{color:var(--mute);margin-top:4px;font-size:12.5px}
+.goal{display:flex;justify-content:space-between;gap:8px}
+.goal em{font-style:normal;color:var(--mute);font-size:12.5px;flex:none}
+.pbar{height:6px;background:#e3f0fb;border-radius:4px;overflow:hidden;margin:2px 0 6px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--g2),var(--sky))}
+section h2.due{background:linear-gradient(90deg,#dff0fc,#c9e6fb)}
+section h2.due span{color:var(--g);font-weight:800}
+.sec p b{color:var(--g)}
+.hdn{font-weight:700;color:var(--gold);margin:12px 0 2px;font-size:13px}
+.mdone{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -257,8 +269,10 @@ section h2{background:linear-gradient(90deg,#eaf4fd,#dff0fc)}
 <div class="mirror" id="mirror2"></div>
 <div id="groups"></div>
 
-<section>
-<h2 id="gridh" style="cursor:pointer">سجل آخر 30 يوماً <span id="gridarr"></span></h2>
+<section id="monthsec">
+<h2 id="monthh" role="button" tabindex="0" style="cursor:pointer">المحاسبة الشهرية <span id="monthhint">تقرير الشهر وأهدافك ‹</span></h2>
+<div class="plan" id="plancard"></div>
+<button class="addlink" id="gridh">سجل آخر 30 يوماً <span id="gridarr"></span></button>
 <div class="grid" id="grid"></div>
 </section>
 
@@ -914,6 +928,7 @@ function render(){
   document.getElementById('hint').hidden=selCount()>0;
   document.getElementById('gcard').hidden=!!S.gender;
   renderExcuse();
+  renderMonthSec();
   buildMirror();
   var xs=items.filter(function(i){return i.g==='x';}),xd=xs.filter(function(i){return done.indexOf(i.id)>-1;}).length;
   document.getElementById('blabel').textContent='أنجزت '+c+' من '+tot+(xs.length?'  •  سلمتُ من '+xd+' من '+xs.length+' عادات أجاهدها':'');
@@ -1283,7 +1298,7 @@ function openExcuseInfo(){
   document.getElementById('sclose').focus();
 }
 
-var APP_VERSION='2026.10.21-b4';
+var APP_VERSION='2026.10.21-b5';
 function setTab(t){
   document.getElementById('layout').setAttribute('data-tab',t);
   [['tQ','quran'],['tC','center'],['tL','learn']].forEach(function(x){document.getElementById(x[0]).className=(x[1]===t)?'on':'';});
@@ -1438,6 +1453,176 @@ try{
     setTimeout(openMessage,600);
   }
 }catch(e){}
+
+/* ===== المحاسبة الشهرية وخطة الأعمال ===== */
+function slipSet(k){return (S.slip&&S.slip[k])||[];}
+var pickOpen={leave:true,keep:false};
+function daysBetween(a,b){return Math.round((parse(b)-parse(a))/86400000);}
+function ensureFirst(){if(!S.first){var ks=Object.keys(S.done).sort();S.first=ks.length?ks[0]:today();}}
+function itemName(id){var f=allItems('*').filter(function(i){return i.id===id;})[0];return f?f.t:id;}
+function fmtD(k){try{return parse(k).toLocaleDateString('ar-SA-u-ca-gregory',{day:'numeric',month:'long'});}catch(e){return k;}}
+function periodStats(from,to){
+  var R={cnt:{},app:{},slp:{},nm:{},grp:{},gt:{p:0,w:0,h:0,x:0},ga:{p:0,w:0,h:0,x:0},tot:0,den:0,days:0,active:0,best:0,fardDone:0,fardApp:0},k=from,run=0;
+  while(k<=to){
+    R.days++;
+    var dn=doneSet(k),sp=slipSet(k),c=0,n=0;
+    allItems(k).forEach(function(it){
+      var id=it.id,g=it.g,done=dn.indexOf(id)>-1;
+      R.nm[id]=it.t;R.grp[id]=g;R.app[id]=(R.app[id]||0)+1;R.ga[g]=(R.ga[g]||0)+1;
+      if(done){R.cnt[id]=(R.cnt[id]||0)+1;R.gt[g]=(R.gt[g]||0)+1;}
+      if(sp.indexOf(id)>-1)R.slp[id]=(R.slp[id]||0)+1;
+      if(g!=='x'){n++;R.den++;if(done){c++;R.tot++;}}
+      if(FARDSET[id]){R.fardApp++;if(done)R.fardDone++;}
+    });
+    if(c>0)R.active++;
+    if(n&&c/n>=0.5){run++;if(run>R.best)R.best=run;}else run=0;
+    k=shift(k,1);
+  }
+  return R;
+}
+function goalStat(id,from,to){
+  var a=0,d=0,k=from;
+  while(k<=to){
+    if(allItems(k).some(function(i){return i.id===id;})){a++;if(doneSet(k).indexOf(id)>-1)d++;}
+    k=shift(k,1);
+  }
+  return {a:a,d:d};
+}
+function renderPlan(){
+  var c=document.getElementById('plancard');c.innerHTML='';
+  var pl=S.plan,has=pl&&((pl.leave||[]).length||(pl.keep||[]).length);
+  if(!has){
+    c.appendChild(el('div','','اختر ثلاثة أعمال تريد تركها وثلاث عادات تريد الالتزام بها هذا الشهر.'));
+    var b=el('button','tg','اختيار أهداف الشهر');b.addEventListener('click',openMonth);c.appendChild(b);
+    return;
+  }
+  var to=today(),lim=shift(to,-29),from=pl.at<lim?lim:pl.at;
+  c.appendChild(el('b','','أهدافي لهذا الشهر'));
+  [['أترك',pl.leave||[]],['أواظب على',pl.keep||[]]].forEach(function(g){
+    if(!g[1].length)return;
+    c.appendChild(el('div','plh',g[0]+':'));
+    g[1].forEach(function(id){
+      var st=goalStat(id,from,to),pct=st.a?Math.round(st.d/st.a*100):0,row=el('div','goal');
+      row.appendChild(el('span','',itemName(id)));
+      row.appendChild(el('em','',st.a?(st.d+' من '+st.a+' يوماً'):'ليس في جدولك'));
+      c.appendChild(row);
+      var bar=el('div','pbar'),i=document.createElement('i');i.style.width=pct+'%';bar.appendChild(i);c.appendChild(bar);
+    });
+  });
+}
+function renderMonthSec(){
+  ensureFirst();
+  var due=daysBetween(S.lastRep||S.first,today())>=30;
+  document.getElementById('monthhint').textContent=due?'حان وقت محاسبة الشهر ‹':'تقرير الشهر وأهدافك ‹';
+  document.getElementById('monthh').className=due?'due':'';
+  renderPlan();
+}
+function toggleGoal(key,id){
+  if(!S.plan)S.plan={leave:[],keep:[],at:today()};
+  var a=S.plan[key]||[],i=a.indexOf(id);
+  if(i>-1)a.splice(i,1);else if(a.length<3)a.push(id);
+  S.plan[key]=a;save();
+  var st=document.getElementById('spanel').scrollTop;openMonth();document.getElementById('spanel').scrollTop=st;
+}
+function openMonth(){
+  ensureFirst();
+  var to=today(),from=shift(to,-29),R=periodStats(from,to);
+  S.lastRep=to;save();renderMonthSec();
+  document.getElementById('stitle').textContent='المحاسبة الشهرية';
+  var b=document.getElementById('sbody');b.innerHTML='';
+  function sec(t){var d=el('div','sec');d.appendChild(el('h3','',t));b.appendChild(d);return d;}
+  function ln(d,label,text){var p=el('p','');p.appendChild(el('b','',label));p.appendChild(document.createTextNode(text));d.appendChild(p);}
+  function pc(a,c){return c?Math.round(a/c*100)+'%':'—';}
+  var d=sec('تقرير آخر شهر');
+  ln(d,'الفترة: ',fmtD(from)+' إلى '+fmtD(to));
+  var hasData=R.tot>0||Object.keys(R.slp).length>0||R.gt.x>0;
+  if(!hasData){
+    d.appendChild(el('p','','لم تسجّل أعمالاً في هذه الفترة بعد. علّم أعمالك كل يوم لتظهر لك محاسبتك هنا، ويمكنك الآن اختيار أهداف الشهر في الأسفل.'));
+  }else{
+    ln(d,'متوسط إنجازك: ',pc(R.tot,R.den));
+    ln(d,'أيام فيها عمل: ',R.active+' من '+R.days);
+    ln(d,'أطول سلسلة أيام ناجحة (٥٠٪ فأكثر): ',R.best+' يوماً');
+    if(R.fardApp){
+      var d2=sec('الصلوات الخمس');
+      ln(d2,'التزامك بها: ',pc(R.fardDone,R.fardApp)+' ('+R.fardDone+' من '+R.fardApp+')');
+      if(R.fardDone/R.fardApp<0.8)d2.appendChild(el('p','','الصلاة عمود الدين، فاجعلها أول أهدافك. قال ﷺ: «رأس الأمر الإسلام، وعموده الصلاة» (رواه الترمذي).'));
+    }
+    var d3=sec('حسب الأقسام');
+    ln(d3,'الصلوات والسنن: ',pc(R.gt.p,R.ga.p));
+    ln(d3,'الأوراد: ',pc(R.gt.w,R.ga.w));
+    ln(d3,'العادات: ',pc(R.gt.h,R.ga.h));
+    var ids=Object.keys(R.app).filter(function(id){return R.grp[id]!=='x'&&R.app[id]>=5;}),ratio=function(id){return (R.cnt[id]||0)/R.app[id];};
+    if(ids.length){
+      ids.sort(function(a,b2){return ratio(b2)-ratio(a)||(R.cnt[b2]||0)-(R.cnt[a]||0);});
+      var lbl=function(id){return R.nm[id]+' ('+(R.cnt[id]||0)+'/'+R.app[id]+')';};
+      var best=ids.slice(0,3).filter(function(id){return (R.cnt[id]||0)>0;});
+      var weak=ids.slice().reverse().filter(function(id){return ratio(id)<ratio(ids[0]);}).slice(0,3);
+      var d4=sec('أبرز ما في شهرك');
+      if(best.length)ln(d4,'أكثر ما التزمت به: ',best.map(lbl).join('، '));
+      if(weak.length)ln(d4,'يحتاج منك اهتماماً: ',weak.map(lbl).join('، '));
+    }
+    var xids=Object.keys(R.app).filter(function(id){return R.grp[id]==='x';});
+    if(xids.length){
+      var d5=sec('مجاهدة الترك');
+      xids.forEach(function(id){ln(d5,R.nm[id]+': ','ثبتّ '+(R.cnt[id]||0)+' من '+R.app[id]+' يوماً');});
+      var sl=Object.keys(R.slp);
+      if(sl.length)d5.appendChild(el('p','','زللتَ في: '+sl.map(function(id){return R.nm[id];}).join('، ')+'. وخير الخطّائين التوابون، فاستغفر وجدّد العزم ولا تيأس من رحمة الله.'));
+    }
+    var d6=sec('كلمة الختام');
+    d6.appendChild(el('p','','فاحمد الله على ما وفّقك إليه، فهو من فضله: ﴿وَمَا بِكُم مِّن نِّعْمَةٍ فَمِنَ اللَّهِ﴾ (النحل 53). وإن قصّرت فحاسب نفسك ولا تحزن، واستعن بالله وجدّد العزم.'));
+  }
+  if(S.plan&&((S.plan.leave||[]).length||(S.plan.keep||[]).length)){
+    var dp=sec('أهدافك لهذا الشهر'),lim=shift(to,-29),pf=S.plan.at<lim?lim:S.plan.at;
+    [['أترك',S.plan.leave||[]],['أواظب على',S.plan.keep||[]]].forEach(function(g){
+      g[1].forEach(function(id){var st=goalStat(id,pf,to);ln(dp,g[0]+' '+itemName(id)+': ',st.a?(st.d+' من '+st.a+' يوماً ('+pc(st.d,st.a)+')'):'ليس في جدولك حالياً');});
+    });
+  }
+  // ===== خطة الشهر القادم =====
+  var dpl=sec('خطتك للشهر القادم');
+  dpl.appendChild(el('p','cintro','اختر ثلاثة أعمال تريد تركها، وثلاث عادات تريد الالتزام بها. وتظهر في الصفحة الرئيسية ويُقاس تقدمك فيها.'));
+  var cands=allItems('*').filter(function(i){return visibleId(i.id)&&!i.id.match(/^e_/);});
+  var leaveC=cands.filter(function(i){return i.g==='x';});
+  var keepC=cands.filter(function(i){return i.g!=='x'&&(FARDSET[i.id]||isSel(i.id)||i.custom);});
+  function picker(key,title,list,groupFn){
+    var cur=(S.plan&&S.plan[key])||[];
+    var dt=document.createElement('details');dt.open=!!pickOpen[key];
+    dt.addEventListener('toggle',function(){pickOpen[key]=dt.open;});
+    dt.appendChild(el('summary','',title+' — المختار: '+cur.length+' من 3'));
+    var last='';
+    list.forEach(function(it){
+      var gname=groupFn?groupFn(it):'';
+      if(gname&&gname!==last){dt.appendChild(el('div','hdn',gname));last=gname;}
+      var on=cur.indexOf(it.id)>-1,r=el('div','crow'),h=el('div','rh');
+      h.appendChild(el('span','',it.t));
+      var t=el('button','tg'+(on?' on':''),on?'✓ مختار':'اختيار');
+      if(!on&&cur.length>=3)t.disabled=true;
+      t.addEventListener('click',function(){toggleGoal(key,it.id);});
+      h.appendChild(t);r.appendChild(h);dt.appendChild(r);
+    });
+    dpl.appendChild(dt);
+  }
+  picker('leave','٣ أعمال أريد تركها',leaveC,null);
+  picker('keep','٣ عادات أريد الالتزام بها',keepC,function(it){return FARDSET[it.id]?'الصلوات المفروضة':(it.g==='p'?'السنن والأذكار':(it.g==='w'?'الأوراد':'العادات'));});
+  var bs=el('button','btn mdone','اعتماد الخطة وبدء شهر جديد من اليوم');
+  bs.addEventListener('click',function(){
+    if(!S.plan)S.plan={leave:[],keep:[],at:today()};
+    S.plan.at=today();save();render();
+    document.getElementById('sheet').hidden=true;
+  });
+  dpl.appendChild(bs);
+  if(S.plan){
+    var bc=el('button','btn alt mdone','مسح الخطة');
+    bc.addEventListener('click',function(){if(confirm('مسح خطة الشهر؟')){S.plan=null;save();render();openMonth();}});
+    dpl.appendChild(bc);
+  }
+  document.getElementById('smark').style.display='none';
+  document.getElementById('snote').style.display='none';
+  document.getElementById('sheet').hidden=false;
+  document.getElementById('spanel').scrollTop=0;
+  document.getElementById('sclose').focus();
+}
+document.getElementById('monthh').addEventListener('click',openMonth);
+document.getElementById('monthh').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openMonth();}});
 
 load();ensureSel();render();initPrayer();updateInstallUI();
 </script>
