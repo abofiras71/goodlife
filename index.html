@@ -261,7 +261,10 @@ section h2.due span{color:var(--g);font-weight:800}
 <h1>هندسة الحياة الطيبة</h1>
 <button class="slogan" id="slogan" aria-label="شعار التطبيق وشرحه"><span class="hd">«مَنْ خَافَ أَدْلَجَ، وَمَنْ أَدْلَجَ بَلَغَ الْمَنْزِلَ، أَلَا إِنَّ سِلْعَةَ اللَّهِ غَالِيَةٌ، أَلَا إِنَّ سِلْعَةَ اللَّهِ الْجَنَّةُ»</span><small>اضغط لقراءة شرح الحديث ورسالة لك</small></button>
 
+<div class="hint" id="rcard" hidden></div>
+<button class="jcard" id="wcard" aria-label="مراجعة أسبوعك" hidden></button>
 <button class="jcard" id="jcard" aria-label="رحلتك للبدء"></button>
+<button class="jcard" id="icard" aria-label="مسار العلم" hidden></button>
 
 <div class="pt" id="pt">
 <div class="next" id="pnext" role="button" tabindex="0" aria-expanded="false"><span class="nn" id="pnName">اختر مدينتك لعرض المواقيت</span><span class="cd" id="pnCd"></span><span class="arr" aria-hidden="true">▾</span></div>
@@ -1340,7 +1343,7 @@ function openExcuseInfo(){
   document.getElementById('sclose').focus();
 }
 
-var APP_VERSION='2026.12.09-b12';
+var APP_VERSION='2026.12.10-b15';
 function setTab(t){
   document.getElementById('layout').setAttribute('data-tab',t);
   [['tQ','quran'],['tC','center'],['tL','learn']].forEach(function(x){document.getElementById(x[0]).className=(x[1]===t)?'on':'';});
@@ -1517,14 +1520,16 @@ function kAdd(b,title,paras,sheetTitle){
 /* ===== الترحيب وإعداد الجدول عند أول فتح ===== */
 var OB={step:0,replay:false,level:'',bundles:{}};
 function obHad(){return !!S.gender;}
+function prof(){if(!S.profile)S.profile={};return S.profile;}
 function obWord(m,f){return S.gender==='f'?f:m;}
 function obSteps(){
-  var s=['gender','welcome','faith','use1','use2','use3','level','bundles','done'];
+  var s=['gender','welcome','faith','qstate','qobst','qfocus','love1','love2','love3','plan','done'];
   if(OB.replay)s=['welcome','faith','use1','use2','use3'];
+  if(OB.tour)s=['use1','use2','use3'];
   return s;
 }
 function obShow(replay){
-  OB.replay=!!replay;OB.step=0;OB.level='';OB.bundles={};
+  OB.replay=!!replay;OB.tour=false;OB.step=0;OB.level='';OB.bundles={};OB.plan=null;
   if(OB.replay&&!S.gender)OB.replay=false;
   document.getElementById('ob').hidden=false;
   obRender();
@@ -1533,6 +1538,7 @@ function obClose(){
   document.getElementById('ob').hidden=true;
   if(!S.ob){S.ob=1;save();}
   render();
+  try{renderCare();renderWeekCard();renderIlm();}catch(e){}
   try{window.scrollTo(0,0);}catch(e){}
 }
 function obRender(){
@@ -1570,6 +1576,109 @@ function obRender(){
     P('وقوله تعالى: ﴿وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ اللَّهَ لَمَعَ الْمُحْسِنِينَ﴾ (العنكبوت 69).');
     P('فأسأل الله أن يرزقنا وإياك العلم الصالح والعمل المقبول، وأن يجعلنا من أهل الإخلاص.');
     back();next('هيّا نتعرف على التطبيق');
+  }else if(id==='qstate'){
+    var P0=prof();
+    body.appendChild(el('h2','','لنتعرّف عليك قليلاً'));
+    body.appendChild(el('div','obq','كيف حالك مع الصلاة هذه الأيام؟'));
+    [['keep','أصلي الصلوات الخمس في وقتها','mid'],['miss','أصلي، لكن تفوتني بعض الصلوات أو أؤخرها','light'],['new','أبدأ الطريق من جديد','light']].forEach(function(x){
+      var b=el('button','obopt'+(P0.prayer===x[0]?' on':''));
+      b.appendChild(el('b','',x[1]));
+      b.addEventListener('click',function(){P0.prayer=x[0];OB.level=x[2];save();obRender();});
+      body.appendChild(b);
+    });
+    body.appendChild(el('p','obnote','لا حرج في أي جواب، فنحن نبدأ معك من حيث أنت.'));
+    back();var nb1=next();if(!P0.prayer){nb1.disabled=true;nb1.style.opacity='.5';}
+  }else if(id==='qobst'){
+    var P1=prof();
+    body.appendChild(el('h2','','ما الذي يعيقك؟'));
+    body.appendChild(el('div','obq','ما أكثر ما يمنعك من الاستمرار على الطاعة؟'));
+    var REP={forget:'النسيان والانشغال يعالجهما التنظيم: جدول خفيف، وتنبيهات للمواقيت، وعمل صغير تثبّته قبل أن تضيف غيره.',
+      weak:'الفتور يمرّ على كل أحد. علاجه القليل الدائم، ثم تجديد الإيمان بالعلم والذكر وصحبة الصالحين.',
+      lost:'لا تقلق. سنمشي معك خطوة خطوة في «رحلتك للبدء»، وكل أسبوع فيه شيء واحد واضح.',
+      sin:'باب التوبة مفتوح، ولا يليق باليأس أن يمنعك من العودة. وستجد في الشاشات التالية ما يطمئن قلبك.'};
+    [['forget','أنسى أو أنشغل'],['weak','أشعر بفتور وقلة همة'],['lost','لا أعرف من أين أبدأ'],['sin','تثقلني الذنوب والتقصير']].forEach(function(x){
+      var b=el('button','obopt'+(P1.obst===x[0]?' on':''));
+      b.appendChild(el('b','',x[1]));
+      b.addEventListener('click',function(){P1.obst=x[0];save();obRender();});
+      body.appendChild(b);
+    });
+    if(P1.obst&&REP[P1.obst]){var rb=el('div','obbox');rb.appendChild(el('p','',REP[P1.obst]));body.appendChild(rb);}
+    back();var nb2=next();if(!P1.obst){nb2.disabled=true;nb2.style.opacity='.5';}
+  }else if(id==='qfocus'){
+    var P2=prof();if(!P2.focus)P2.focus=[];
+    body.appendChild(el('h2','','ما الذي تحب أن تقترب منه؟'));
+    body.appendChild(el('div','obq','اختر ما شئت، وكلها اختيارية'));
+    [['salah','الصلاة والخشوع فيها'],['quran','القرآن وتدبره'],['ilm','طلب العلم الشرعي'],['dhikr','الذكر والدعاء']].forEach(function(x){
+      var on=P2.focus.indexOf(x[0])>=0;
+      var b=el('button','obopt'+(on?' on':''));
+      b.appendChild(el('b','',(on?'✓ ':'')+x[1]));
+      b.addEventListener('click',function(){var k=P2.focus.indexOf(x[0]);if(k>=0)P2.focus.splice(k,1);else P2.focus.push(x[0]);save();var sp=document.getElementById('ob').scrollTop;obRender();document.getElementById('ob').scrollTop=sp;});
+      body.appendChild(b);
+    });
+    body.appendChild(el('p','obnote','سنستفيد من اختيارك عند ترتيب جدولك.'));
+    back();next();
+  }else if(id==='love1'){
+    body.appendChild(el('h2','','الله يحبك ويفرح بعودتك'));
+    var l1=el('div','obbox');
+    l1.appendChild(el('p','','قال تعالى: ﴿قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ﴾ (الزمر 53).'));
+    body.appendChild(l1);
+    var l2=el('div','obbox');
+    l2.appendChild(el('p','','عن أبي هريرة رضي الله عنه قال: قال النبي ﷺ: يقول الله تعالى: «أنا عند ظن عبدي بي، وأنا معه إذا ذكرني، فإن ذكرني في نفسه ذكرته في نفسي، وإن ذكرني في ملإ ذكرته في ملإ خير منهم، وإن تقرب إلي بشبر تقربت إليه ذراعاً، وإن تقرب إلي ذراعاً تقربت إليه باعاً، وإن أتاني يمشي أتيته هرولة».'));
+    l2.appendChild(el('p','obnote','رواه البخاري (7405)، ومسلم (2675).'));
+    body.appendChild(l2);
+    back();next();
+  }else if(id==='love2'){
+    body.appendChild(el('h2','','الصلاة راحة للقلب'));
+    var m1=el('div','obbox');
+    m1.appendChild(el('p','','قال تعالى: ﴿الَّذِينَ آمَنُوا وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ اللَّهِ ۗ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾ (الرعد 28).'));
+    body.appendChild(m1);
+    var m2=el('div','obbox');
+    m2.appendChild(el('p','','قال رجل من خزاعة: ليتني صليت فاسترحت. فكأنهم عابوا ذلك عليه، فقال: سمعت رسول الله ﷺ يقول: «يا بلال، أقم الصلاة، أرحنا بها».'));
+    m2.appendChild(el('p','obnote','رواه أبو داود (4985)، وصححه الألباني.'));
+    body.appendChild(m2);
+    back();next();
+  }else if(id==='love3'){
+    body.appendChild(el('h2','','القرآن شفاء، والقليل الدائم يكفيك'));
+    var n1=el('div','obbox');
+    n1.appendChild(el('p','','قال تعالى: ﴿يَا أَيُّهَا النَّاسُ قَدْ جَاءَتْكُم مَّوْعِظَةٌ مِّن رَّبِّكُمْ وَشِفَاءٌ لِّمَا فِي الصُّدُورِ وَهُدًى وَرَحْمَةٌ لِّلْمُؤْمِنِينَ﴾ (يونس 57).'));
+    body.appendChild(n1);
+    var n2=el('div','obbox');
+    n2.appendChild(el('p','','عن عائشة رضي الله عنها قالت: سُئل النبي ﷺ: أي الأعمال أحب إلى الله؟ قال: «أدومها وإن قل»، وقال: «اكلفوا من الأعمال ما تطيقون».'));
+    n2.appendChild(el('p','obnote','رواه البخاري (6465)، ومسلم (783).'));
+    body.appendChild(n2);
+    P('فابدأ بالقليل الذي تطيقه، وسنصنع جدولك على هذا الأساس.');
+    back();next('هيّا نصنع جدولي');
+  }else if(id==='plan'){
+    var names={};allItems('*').forEach(function(i){names[i.id]=i.t;});
+    if(!OB.plan)obPlanBuild();
+    var PF=prof(),FM={salah:'الصلاة',quran:'القرآن',ilm:'العلم',dhikr:'الذكر'},OM={forget:'النسيان والانشغال',weak:'الفتور',lost:'عدم معرفة البداية',sin:'ثقل الذنوب'};
+    body.appendChild(el('h2','','نصنع جدولك معاً'));
+    var sm=[];
+    if(PF.focus&&PF.focus.length)sm.push('أنت تحب أن تقترب من: '+PF.focus.map(function(k){return FM[k];}).join('، ')+'.');
+    if(PF.obst&&OM[PF.obst])sm.push('وأكثر ما يعيقك: '+OM[PF.obst]+'.');
+    if(sm.length)P(sm.join(' '));
+    P('هذا ما نقترحه عليك، وهو قليل عمداً. أزل ما لا يناسبك، وأضف ما شئت من الاقتراحات.');
+    function row(id,why){
+      var on=!!OB.plan[id];
+      var b=el('button','obopt'+(on?' on':''));
+      b.appendChild(el('b','',(on?'✓ ':'')+(names[id]||id)));
+      if(why)b.appendChild(el('span','',why));
+      b.addEventListener('click',function(){if(OB.plan[id])delete OB.plan[id];else OB.plan[id]=1;var sp=document.getElementById('ob').scrollTop;obRender();document.getElementById('ob').scrollTop=sp;});
+      body.appendChild(b);
+    }
+    body.appendChild(el('div','obq','الأساس'));
+    OB.planBase.forEach(function(id){row(id,'');});
+    if(OB.planSug.length){
+      body.appendChild(el('div','obq','اقتراحات لك'));
+      OB.planSug.forEach(function(s){row(s.id,s.why);});
+    }
+    var cnt=Object.keys(OB.plan).length;
+    var cb=el('div','obbox');
+    cb.appendChild(el('p','','اخترت '+cnt+' من الأعمال غير الصلوات الخمس، وهي فرض ثابت في جدولك.'));
+    if(cnt>8)cb.appendChild(el('p','obnote','نصيحتنا ألا تزيد على ٨ أعمال في أول أسبوعين، فقليل دائم خير من كثير منقطع.'));
+    body.appendChild(cb);
+    body.appendChild(el('p','obnote','وتستطيع في أي وقت أن تضيف أو تحذف من «خصّص جدولك».'));
+    back();next('إنشاء الجدول',function(){obApplyPlan();OB.step++;obRender();});
   }else if(id==='use1'){
     body.appendChild(el('h2','','كيف تستخدم التطبيق؟ (١ من ٣)'));
     var b1=el('div','obbox');
@@ -1599,11 +1708,12 @@ function obRender(){
     d1.appendChild(el('p','','٩. إن انقطعت يوماً فلا تيأس، عد من حيث وقفت. قال ﷺ: «أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ» (متفق عليه).'));
     d1.appendChild(el('p','','١٠. بياناتك محفوظة على جهازك فقط ولا تُرسل لأحد.'));
     body.appendChild(d1);
-    P(OB.replay?'بارك الله فيك، هذه الجولة كاملة.':'والآن، هيّا نصنع جدولك معاً.');
-    back();next(OB.replay?'إغلاق':'نصنع جدولي',OB.replay?obClose:null);
+    P('بارك الله فيك، هذه الجولة كاملة.');
+    back();next('إغلاق',obClose);
   }else if(id==='level'){
     body.appendChild(el('h2','','نصنع جدولك معاً'));
     body.appendChild(el('div','obq','أين أنت الآن في المحافظة على العبادة؟'));
+    if(prof().prayer)body.appendChild(el('p','obnote','بحسب إجاباتك رشّحنا لك الجدول المعلَّم، وتستطيع تغييره كما تشاء.'));
     [['light','أبدأ الطريق الآن','جدول خفيف: الفرائض مع الوتر والأذكار وقراءة القرآن. وهو الأنسب للمبتدئ.'],
      ['mid','أحافظ على الفرائض وأريد الزيادة','جدول متوسط: الفرائض مع السنن الرواتب والأذكار وبعض الأوراد والعادات.'],
      ['full','أحافظ على الفرائض والسنن وأريد الأكمل','الجدول الكامل بكل الأعمال، وتخفف منه ما شئت لاحقاً.']].forEach(function(x){
@@ -1640,13 +1750,41 @@ function obRender(){
     P('بارك الله فيك. أضفنا إلى جدولك '+n+' عملاً غير الصلوات الخمس الفرض الثابتة.');
     var e1=el('div','obbox');
     e1.appendChild(el('p','','خطوتك التالية: ابدأ «رحلتك للبدء»، والأسبوع الأول فيه الصلوات الخمس في وقتها فقط.'));
+    var TIPS={forget:'ولأنك تنسى: فعّل تنبيهات المواقيت من أعلى صفحة الجدول، وأضف التطبيق إلى الشاشة الرئيسية.',weak:'ولأنك تشعر بفتور: ثبّت على هذا الجدول أسبوعين قبل أن تزيد، وجدّد إيمانك بباب «تعلُّم الإيمان قبل القرآن» في «علم ينتفع به».',lost:'ولأنك لا تعرف من أين تبدأ: اتبع «رحلتك للبدء» أسبوعاً بأسبوع، ففي كل أسبوع شيء واحد واضح.',sin:'ولأن الذنوب تثقلك: أكثر من الاستغفار، وتذكّر آية الزمر التي مرّت عليك: باب التوبة مفتوح.'};
+    var tp=TIPS[prof().obst];if(tp)e1.appendChild(el('p','',tp));
     e1.appendChild(el('p','obnote','وتستطيع تعديل جدولك في أي وقت من «خصّص جدولك».'));
     body.appendChild(e1);
     P('أسأل الله أن يتقبل منا ومنك، وأن يثبتنا على طاعته.');
     var s1=next('افتح رحلتي',function(){obClose();openJourney();});
+    var s3=el('button','btn alt','جولة سريعة في التطبيق');s3.addEventListener('click',function(){OB.tour=true;OB.step=0;obRender();});nav.appendChild(s3);
     var s2=el('button','btn alt','إغلاق');s2.addEventListener('click',obClose);nav.appendChild(s2);
   }
   document.getElementById('ob').scrollTop=0;
+}
+function obPlanBuild(){
+  var P=prof(),f=P.focus||[],base=['p14','p3','p9','w0'],sug=[];
+  function add(id,why){if(base.indexOf(id)>=0)return;for(var i=0;i<sug.length;i++)if(sug[i].id===id)return;sug.push({id:id,why:why});}
+  if(f.indexOf('salah')>=0||P.prayer==='keep'){
+    var w1='السنن الرواتب تكمّل فرائضك وتقرّبك من الله.';
+    ['p0','p11','p13','p5','p5b'].forEach(function(i){add(i,w1);});
+  }
+  if(f.indexOf('quran')>=0){add('p2','تبدأ يومك بعد الفجر بالقرآن أو الذكر.');add('w_kahf','تظهر يوم الجمعة فقط.');}
+  if(f.indexOf('ilm')>=0){add('h0','حديث واحد كل يوم يبني علمك قليلاً قليلاً.');add('h5','وقت للقراءة والعلم النافع.');add('h1','موعظة أو سيرة تقوّي القلب.');}
+  if(f.indexOf('dhikr')>=0){add('p_wake','يبدأ يومك بذكر الله.');add('p_post','ذكر بعد كل فريضة.');add('p_sleep','يختم يومك بذكر الله.');add('w3','الاستغفار يصفّي القلب.');add('w2','الصلاة على النبي ﷺ.');}
+  if(P.prayer==='miss'||P.prayer==='new')add('p_post','ذكر بعد الفريضة يربطك بها ويعينك على المحافظة عليها.');
+  if(P.obst==='weak')add('w_dua','أدعية الثبات والعافية تجدّد الإيمان.');
+  if(P.obst==='sin'){add('w3','الاستغفار يمحو الخطايا بإذن الله.');add('h4','محاسبة النفس بلا جلد للذات.');add('w_dua','أدعية الثبات والعفو والعافية.');}
+  var plan={},n=0;
+  base.forEach(function(i){plan[i]=1;n++;});
+  sug.forEach(function(s){if(n<8){plan[s.id]=1;n++;}});
+  OB.planBase=base;OB.planSug=sug;OB.plan=plan;
+}
+function obApplyPlan(){
+  var all=allBuiltinIds();
+  if(!S.seen)S.seen={};
+  all.forEach(function(id){S.seen[id]=1;});
+  S.sel={};Object.keys(OB.plan||{}).forEach(function(id){S.sel[id]=1;});
+  S.auto=false;S.ob=1;save();render();
 }
 function obApply(){
   var lv=OB.level||'light';
@@ -2297,9 +2435,177 @@ function openJourney(){
 document.getElementById('jcard').addEventListener('click',openJourney);
 jLoad();renderJourney();
 
+
+/* ===== المتابعة: عودة رحيمة، مراجعة أسبوعية، مسار العلم ===== */
+var ILM=[
+ {t:'كيف أتوضأ؟ خطوة بخطوة',f:function(){openWudu();}},
+ {t:'كيف أصلي؟ خطوة بخطوة',f:function(){openPray();}},
+ {t:'أركان الإسلام والإيمان والإحسان',f:function(){openArkan();}},
+ {t:'تعلُّم الإيمان قبل القرآن',f:function(){openJundub();}},
+ {t:'الصلوات الخمس والطهارة',f:function(){openSalah();}},
+ {t:'الصيام وأحكامه',f:function(){openSiyam();}},
+ {t:'الزكاة',f:function(){openZakat();}},
+ {t:'الحج والعمرة',f:function(){openHajj();}}
+];
+var LADDER=['p_post','p0','p11','p13','p5','p5b','w3','p_wake','p_sleep','h0','p4','w1','p_fast','h_sadaqa','h_rahim','w2','h5'];
+function lastActive(){
+  var v=validIds(),best='';
+  Object.keys(S.done||{}).forEach(function(k){if((S.done[k]||[]).some(function(id){return v[id];})&&k>best)best=k;});
+  return best;
+}
+function renderCare(){
+  var r=document.getElementById('rcard');if(!r)return;
+  r.hidden=true;r.innerHTML='';
+  if(!S.ob)return;
+  var la=lastActive();if(!la)return;
+  var gap=daysBetween(la,today());
+  if(gap<3||S.rdis===today())return;
+  r.hidden=false;
+  r.appendChild(el('b','','أهلاً بعودتك'));
+  r.appendChild(el('p','','غبتَ '+gap+' أيام عن جدولك، وباب التوبة والرجوع مفتوح. قال تعالى: ﴿قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ﴾ (الزمر 53).'));
+  r.appendChild(el('p','','ابدأ اليوم بأخف عمل في جدولك، وأكمل من حيث وقفت، ولا تحاول قضاء كل ما فات دفعة واحدة.'));
+  var b=el('button','tg','جزاك الله خيراً');
+  b.addEventListener('click',function(){S.rdis=today();save();renderCare();});
+  r.appendChild(b);
+}
+function wDue(){
+  if(!S.ob)return false;
+  ensureFirst();
+  var base=(S.wrev&&S.wrev.last)||S.first;
+  return daysBetween(base,today())>=7;
+}
+function renderWeekCard(){
+  var c=document.getElementById('wcard');if(!c)return;
+  c.innerHTML='';
+  if(!wDue()){c.hidden=true;return;}
+  c.hidden=false;
+  c.appendChild(el('b','','مراجعة أسبوعك'));
+  c.appendChild(el('span','','مرّ أسبوع. اضغط لنراجعه معاً بلطف، ثم نقرر: نثبّت أم نخفف أم نزيد.'));
+}
+function wFinish(kind){
+  if(!S.wrev)S.wrev={last:'',hist:[],stable:0};
+  S.wrev.last=today();
+  S.wrev.stable=(kind==='stable')?(S.wrev.stable||0)+1:0;
+  save();renderWeekCard();render();
+}
+function openWeek(){
+  var to=shift(today(),-1),from=shift(today(),-7),R=periodStats(from,to);
+  var pct=R.den?Math.round(R.tot/R.den*100):0;
+  var rows=[];
+  Object.keys(R.app).forEach(function(id){
+    if(FARDSET[id]||R.grp[id]==='x'||R.app[id]<3)return;
+    rows.push({id:id,n:R.nm[id]||id,a:R.app[id],d:R.cnt[id]||0,r:(R.cnt[id]||0)/R.app[id]});
+  });
+  rows.sort(function(x,y){return y.r-x.r;});
+  var best=rows.length?rows[0]:null,worst=rows.length>1?rows[rows.length-1]:null;
+  var prevStable=(S.wrev&&S.wrev.stable)||0;
+  var kind=R.active<=2?'start':(pct>=75?'stable':(pct>=40?'mid':'low'));
+  document.getElementById('stitle').textContent='مراجعة أسبوعك';
+  var b=document.getElementById('sbody');b.innerHTML='';
+  var s1=el('div','sec');s1.appendChild(el('h3','','هذا الأسبوع'));
+  s1.appendChild(el('p','','أيام عملت فيها: '+R.active+' من '+R.days+'.'));
+  s1.appendChild(el('p','','أنجزت '+pct+'% من أعمالك المختارة.'));
+  if(R.fardApp)s1.appendChild(el('p','','الصلوات الخمس: '+R.fardDone+' من '+R.fardApp+'.'));
+  if(best&&best.d>0)s1.appendChild(el('p','','أكثر ما ثبتّ عليه: '+best.n+' ('+best.d+' من '+best.a+').'));
+  if(worst&&worst.r<0.5)s1.appendChild(el('p','','أصعب ما مرّ عليك: '+worst.n+' ('+worst.d+' من '+worst.a+').'));
+  b.appendChild(s1);
+  var s2=el('div','sec');s2.appendChild(el('h3','','ما نقترحه'));
+  var MSG={start:'هذا أسبوع بداية أو أسبوع ثقيل، والمهم أن تعود. لن نزيد شيئاً هذا الأسبوع.',
+    stable:'ما شاء الله، ثبتَّ هذا الأسبوع. الثبات أعظم من الكثرة.',
+    mid:'أنت في الطريق. ثبّت على ما عندك قبل أن تزيد.',
+    low:'لا بأس، فقليل دائم خير من كثير منقطع. نخفف قليلاً حتى تثبت.'};
+  s2.appendChild(el('p','',MSG[kind]));
+  b.appendChild(s2);
+  var acted=false;
+  function done(k){wFinish(k);document.getElementById('sheet').hidden=true;}
+  var canAdd=(kind==='stable'&&prevStable+1>=2);
+  var canCut=(kind==='low'||kind==='start')&&worst&&worst.r<0.4;
+  if(canCut){
+    var q=el('div','sec');q.appendChild(el('p','','هل نخفف عنك «'+worst.n+'» الآن، ونعيده بعد أن تثبت على غيره؟'));
+    b.appendChild(q);
+    var yb=el('button','btn wide mdone','نعم، خفّف عني');
+    yb.addEventListener('click',function(){if(S.sel)delete S.sel[worst.id];save();done(kind);});
+    b.appendChild(yb);
+    var nb=el('button','btn alt mdone','أبقِه، سأجتهد');
+    nb.addEventListener('click',function(){done(kind);});
+    b.appendChild(nb);
+  }else if(canAdd){
+    var nx='';
+    for(var i=0;i<LADDER.length;i++){if(!isSel(LADDER[i])&&visibleId(LADDER[i])){nx=LADDER[i];break;}}
+    if(nx){
+      var q2=el('div','sec');q2.appendChild(el('p','','ثبتَّ أسبوعين متتاليين. هل نضيف عملاً واحداً: «'+itemName(nx)+'»؟'));
+      b.appendChild(q2);
+      var ab=el('button','btn wide mdone','نعم، أضفه');
+      ab.addEventListener('click',function(){if(!S.sel)S.sel={};S.sel[nx]=1;save();done('add');});
+      b.appendChild(ab);
+      var lb=el('button','btn alt mdone','ليس الآن، أثبّت أكثر');
+      lb.addEventListener('click',function(){done('mid');});
+      b.appendChild(lb);
+    }else{
+      var okb=el('button','btn wide mdone','جزاك الله خيراً');okb.addEventListener('click',function(){done(kind);});b.appendChild(okb);
+    }
+  }else{
+    var ok=el('button','btn wide mdone','تمّ، جزاك الله خيراً');
+    ok.addEventListener('click',function(){done(kind);});
+    b.appendChild(ok);
+  }
+  document.getElementById('smark').style.display='none';
+  document.getElementById('snote').style.display='none';
+  document.getElementById('sheet').hidden=false;
+  document.getElementById('spanel').scrollTop=0;
+  document.getElementById('sclose').focus();
+}
+function ilmState(){if(!S.ilm)S.ilm={i:0,read:-1};return S.ilm;}
+function renderIlm(){
+  var c=document.getElementById('icard');if(!c)return;
+  c.innerHTML='';
+  if(!S.ob){c.hidden=true;return;}
+  c.hidden=false;
+  var st=ilmState();
+  if(st.i>=ILM.length){
+    c.appendChild(el('b','','علم ينتفع به'));
+    c.appendChild(el('span','','ما شاء الله، أتممت أبواب العلم المتاحة. راجع ما شئت منها، وسنضيف المزيد بإذن الله.'));
+    return;
+  }
+  c.appendChild(el('b','','علم هذا الأسبوع: '+ILM[st.i].t));
+  c.appendChild(el('span','',st.read===st.i?'هل أتممت قراءته؟ اضغط لتعلّمه والانتقال للتالي.':'الباب '+(st.i+1)+' من '+ILM.length+'. اقرأه بتأنٍّ في وقت هادئ.'));
+}
+function openIlm(){
+  var st=ilmState();
+  document.getElementById('stitle').textContent='مسار العلم';
+  var b=document.getElementById('sbody');b.innerHTML='';
+  if(st.i<ILM.length){
+    var d=el('div','sec');d.appendChild(el('h3','','الباب الحالي: '+ILM[st.i].t));
+    d.appendChild(el('p','','اقرأ الباب بتأنٍّ، وفكّر فيما يلزمك منه، ثم علّم أنك أتممته لننتقل إلى التالي. لا تستعجل، فالعلم مع العمل.'));
+    b.appendChild(d);
+    var rb=el('button','btn wide mdone','اقرأ الباب');
+    rb.addEventListener('click',function(){st.read=st.i;save();renderIlm();ILM[st.i].f();});
+    b.appendChild(rb);
+    var db=el('button','btn alt mdone','أتممت هذا الباب');
+    db.addEventListener('click',function(){st.i++;st.read=-1;save();renderIlm();openIlm();});
+    b.appendChild(db);
+  }
+  var all=el('div','sec');all.appendChild(el('h3','','أبواب المسار'));
+  b.appendChild(all);
+  ILM.forEach(function(x,i){
+    var row=el('button','obopt'+(i<st.i?' on':''));
+    row.appendChild(el('b','',(i<st.i?'✓ ':(i===st.i?'◉ ':''))+x.t));
+    row.addEventListener('click',function(){x.f();});
+    b.appendChild(row);
+  });
+  document.getElementById('smark').style.display='none';
+  document.getElementById('snote').style.display='none';
+  document.getElementById('sheet').hidden=false;
+  document.getElementById('spanel').scrollTop=0;
+  document.getElementById('sclose').focus();
+}
+
 load();ensureSel();render();initPrayer();updateInstallUI();
 document.getElementById('statsshow').addEventListener('click',function(){try{localStorage.setItem('goodlife_stats','1');}catch(e){}statsGate();});
 statsGate();
+var _wc=document.getElementById('wcard');if(_wc)_wc.addEventListener('click',openWeek);
+var _ic=document.getElementById('icard');if(_ic)_ic.addEventListener('click',openIlm);
+renderCare();renderWeekCard();renderIlm();
 obInit();
 </script>
 </body>
