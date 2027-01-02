@@ -56,7 +56,7 @@ label.item.on span.t{color:var(--mute);text-decoration:line-through}
 .btn.alt{background:none;color:var(--mute);border:1px solid var(--line);font-weight:500;font-size:13px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 
-.info{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--g);font:inherit;font-size:15px;cursor:pointer;padding:0}
+.info{flex:none;min-width:48px;height:30px;border-radius:15px;border:1px solid var(--g2);background:var(--soft);color:var(--g);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:0 10px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet[hidden]{display:none}
 .spanel{background:var(--card);width:100%;max-width:560px;max-height:88%;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -123,8 +123,9 @@ h1{font-size:22px;margin:4px 0 10px}
 .pt .cd{font-size:18px}
 .pt .arr{color:var(--mute);font-size:12px}
 .pt .prow{display:none}
-.pt .psun{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute);margin-top:6px;line-height:1.8}
-.pt .psun span{white-space:nowrap}
+.pt .psun{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mute);margin-top:6px;line-height:1.8}
+.pt .psun span{white-space:normal}
+.pt .psun span.wd{flex-basis:100%}
 .pt .psun b{color:var(--ink)}
 .pt .psun .nowd{color:#1b7a3a;font-weight:700}
 .item .t small.tsub{display:block;font-size:12px;color:var(--mute);margin-top:2px;font-weight:400}
@@ -266,6 +267,13 @@ main,.layout>*{min-width:0}
 .tpanel button.topic{width:100%;font:inherit;text-align:right;cursor:pointer;color:inherit}
 .tpanel .topic.ready{border-color:var(--g);background:#fff}
 .tpanel .topic.ready .soon{color:var(--g);font-weight:700}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.duo .mirror{display:block;width:100%;min-width:0;margin:0;padding:9px 11px;text-align:right;font:inherit;color:inherit;cursor:pointer;border-right-width:4px}
+.duo .mirror small{display:block;font-size:11px;color:var(--mute);line-height:1.5}
+.duo .mirror .mn{font-size:16px;line-height:1.5;margin:2px 0}
+.duo .mirror .md{font-size:12.5px;line-height:1.7;margin:2px 0 4px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.duo .mirror .go{font-size:12px;font-weight:700;color:var(--g)}
+.duo .mirror:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -287,6 +295,8 @@ main,.layout>*{min-width:0}
 <h1>هندسة الحياة الطيبة</h1>
 <button class="slogan" id="slogan" aria-label="شعار التطبيق وشرحه"><span class="hd">«مَنْ خَافَ أَدْلَجَ، وَمَنْ أَدْلَجَ بَلَغَ الْمَنْزِلَ، أَلَا إِنَّ سِلْعَةَ اللَّهِ غَالِيَةٌ، أَلَا إِنَّ سِلْعَةَ اللَّهِ الْجَنَّةُ»</span><small>اضغط لقراءة شرح الحديث ورسالة لك</small></button>
 
+
+<div class="duo" id="duo"><button type="button" class="mirror" id="mirror"></button><button type="button" class="mirror" id="mirror2"></button></div>
 
 <div class="pt" id="pt">
 <div class="next" id="pnext" role="button" tabindex="0" aria-expanded="false"><span class="nn" id="pnName">اختر مدينتك لعرض المواقيت</span><span class="cd" id="pnCd"></span><span class="arr" aria-hidden="true">▾</span></div>
@@ -338,8 +348,6 @@ main,.layout>*{min-width:0}
 <button class="jcard" id="icard" aria-label="مسار العلم" hidden></button>
 </div>
 
-<div class="mirror" id="mirror"></div>
-<div class="mirror" id="mirror2"></div>
 
 
 
@@ -787,20 +795,18 @@ function openNames(){
 }
 function todayTrait(){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);return n%TRAITS.length;}
 function buildMirror(){
-  var m=document.getElementById('mirror'),m2=document.getElementById('mirror2');m.innerHTML='';m2.innerHTML='';
+  var m=document.getElementById('mirror'),m2=document.getElementById('mirror2');
+  if(!m||!m2)return;
+  m.innerHTML='';m2.innerHTML='';
   var nm=NAMES[todayName()],t=TRAITS[todayTrait()];
-  m.appendChild(el('small','','من أسماء الله الحسنى • اسم اليوم'));
+  m.appendChild(el('small','','اسم الله اليوم'));
   m.appendChild(el('div','mn',nm.n));
-  m.appendChild(el('div','ma',nm.a));
-  var nb=el('button','tg','المعنى وكيف أتعبد الله به');
-  nb.addEventListener('click',openNames);
-  m.appendChild(nb);
+  m.appendChild(el('div','go','الآية والمعنى ‹'));
+  m.onclick=openNames;
   m2.appendChild(el('small','','مرآة النفس • صفة اليوم'));
   m2.appendChild(el('div','mn',t.n));
-  m2.appendChild(el('div','ma',t.a));
-  var b=el('button','tg','التفاصيل والعلاج');
-  b.addEventListener('click',openMirror);
-  m2.appendChild(b);
+  m2.appendChild(el('div','go','الآية والعلاج ‹'));
+  m2.onclick=openMirror;
 }
 function openMirror(){
   catOpen=false;
@@ -1026,7 +1032,7 @@ function render(){
   renderExcuse();
   renderMonthSec();
   buildMirror();
-  (function(){var m1=document.getElementById('mirror'),m2=document.getElementById('mirror2');if(m1&&m2){var ev=(parse(cur).getDate()%2===0);m1.style.display=ev?'':'none';m2.style.display=ev?'none':'';}})();
+
   var xs=items.filter(function(i){return i.g==='x';}),xd=xs.filter(function(i){return done.indexOf(i.id)>-1;}).length;
   document.getElementById('blabel').textContent='أنجزت '+c+' من '+tot+(xs.length?'  •  سلمتُ من '+xd+' من '+xs.length+' عادات أجاهدها':'');
 
@@ -1053,7 +1059,7 @@ function render(){
       var tl=itemTimeLabel(it,cur);if(tl){var sm=document.createElement('small');sm.className='tsub';sm.textContent=tl;sp.appendChild(sm);}
       l.appendChild(cb);l.appendChild(sp);
       if(INFO[it.id]){
-        var ib=document.createElement('button');ib.className='info';ib.textContent='ⓘ';
+        var ib=document.createElement('button');ib.className='info';ib.textContent='الفضل';
         ib.setAttribute('aria-label','الفضل والطريقة: '+it.t);
         ib.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openSheet(it);});
         l.appendChild(ib);
@@ -1201,9 +1207,24 @@ function itemTimeLabel(it,key){
   try{L=calcDay(loc,+q[0],+q[1],+q[2]).list;}catch(e){return '';}
   if(it.t==='صلاة الضحى'){var w=duhaOf(L);return w?('من '+fmt12(w.a)+' إلى '+fmt12(w.b)+'  •  الشروق '+fmt12(w.sr.h)):'';}
   if(it.t==='أذكار الصباح'){var w2=duhaOf(L);return w2?('الأفضل قبل الشروق '+fmt12(w2.sr.h)):'';}
+  if(it.t==='صلاة الوتر'){var wt=witrOf(loc,key);return wt?('من بعد العشاء '+fmt12(wt.is.h)+' إلى الفجر '+fmt12(wt.fj.h)+'  •  آخر الليل من '+fmt12(wt.t3)):'';}
   var k=ITEM_PK[it.t];if(!k)return '';
   for(var i=0;i<L.length;i++)if(L[i].k===k)return 'الأذان '+fmt12(L[i].h);
   return '';
+}
+function witrOf(loc,key){
+  var q=key.split('-'),L,L2;
+  try{
+    L=calcDay(loc,+q[0],+q[1],+q[2]).list;
+    var dt=new Date(+q[0],+q[1]-1,+q[2]+1);
+    L2=calcDay(loc,dt.getFullYear(),dt.getMonth()+1,dt.getDate()).list;
+  }catch(e){return null;}
+  var is=null,mg=null,fj=null;
+  L.forEach(function(x){if(x.k==='isha')is=x;if(x.k==='maghrib')mg=x;});
+  L2.forEach(function(x){if(x.k==='fajr')fj=x;});
+  if(!is||!mg||!fj)return null;
+  var nightH=(fj.ts-mg.ts)/3600000,t3=(mg.h+nightH*2/3)%24;
+  return {is:is,mg:mg,fj:fj,t3:t3,ts3:mg.ts+(fj.ts-mg.ts)*2/3};
 }
 var lastTimesSig='';
 function tick(){
@@ -1217,12 +1238,29 @@ function tick(){
     var dw=duhaOf(nx.today.list);
     if(dw){
       psn.innerHTML='';
-      var s1=el('span','',''),s2=el('span','','');
+      var s1=el('span','','');
       s1.appendChild(document.createTextNode('☀ الشروق '));s1.appendChild(el('b','',fmt12(dw.sr.h)));
-      s2.appendChild(document.createTextNode('وقت الضحى من '));s2.appendChild(el('b','',fmt12(dw.a)));
-      s2.appendChild(document.createTextNode(' إلى '));s2.appendChild(el('b','',fmt12(dw.b)));
-      psn.appendChild(s1);psn.appendChild(s2);
-      if(now>=dw.ta&&now<=dw.tb)psn.appendChild(el('span','nowd','✓ الآن وقت الضحى'));
+      psn.appendChild(s1);
+      if(now>=dw.ta&&now<=dw.tb){
+        var s2=el('span','nowd','');
+        s2.appendChild(document.createTextNode('✅ وقت الضحى من '));s2.appendChild(el('b','',fmt12(dw.a)));
+        s2.appendChild(document.createTextNode(' إلى '));s2.appendChild(el('b','',fmt12(dw.b)));
+        psn.appendChild(s2);
+      }
+      var fjT=null,isT=null;
+      nx.today.list.forEach(function(x){if(x.k==='fajr')fjT=x;if(x.k==='isha')isT=x;});
+      var inNight=(fjT&&now<fjT.ts)||(isT&&now>=isT.ts);
+      if(inNight){
+        var wk=(fjT&&now<fjT.ts)?shift(nx.today.key,-1):nx.today.key;
+        var wt2=witrOf(loc,wk);
+        if(wt2){
+          var s3=el('span','nowd',''),s4=el('span','nowd','');
+          s3.appendChild(document.createTextNode('✅ وقت الوتر من العشاء '));s3.appendChild(el('b','',fmt12(wt2.is.h)));
+          s3.appendChild(document.createTextNode(' إلى الفجر '));s3.appendChild(el('b','',fmt12(wt2.fj.h)));
+          s4.appendChild(document.createTextNode('آخر الليل من '));s4.appendChild(el('b','',fmt12(wt2.t3)));
+          psn.appendChild(s3);psn.appendChild(s4);
+        }
+      }
     }
   }
   var tsg=nx.today.key+'|'+PS.city;
@@ -1436,7 +1474,7 @@ function openExcuseInfo(){
   document.getElementById('sclose').focus();
 }
 
-var APP_VERSION='2026.12.21-b32';
+var APP_VERSION='2026.12.24-b35';
 function setTab(t){
   document.getElementById('layout').setAttribute('data-tab',t);
   [['tQ','quran'],['tC','center'],['tL','learn']].forEach(function(x){document.getElementById(x[0]).className=(x[1]===t)?'on':'';});
@@ -1569,6 +1607,9 @@ document.getElementById('kSalah').addEventListener('click',openSalah);
 
 /* ===== الخلاصة وطيّ الأقسام ===== */
 var SUMM={
+ 'الجار':[
+  'عن ابن عمر وعائشة رضي الله عنهم قالا: قال رسول الله ﷺ: «مَا زَالَ جِبْرِيلُ يُوصِينِي بِالْجَارِ حَتَّى ظَنَنْتُ أَنَّهُ سَيُوَرِّثُهُ».',
+  'متفق عليه: رواه البخاري (6014)، ومسلم (2624).'],
  'التعامل مع الإخوة والأخوات':[
   'عن ابن عمر رضي الله عنهما أن رسول الله ﷺ قال: «الْمُسْلِمُ أَخُو الْمُسْلِمِ، لَا يَظْلِمُهُ وَلَا يُسْلِمُهُ، وَمَنْ كَانَ فِي حَاجَةِ أَخِيهِ كَانَ اللَّهُ فِي حَاجَتِهِ، وَمَنْ فَرَّجَ عَنْ مُسْلِمٍ كُرْبَةً فَرَّجَ اللَّهُ عَنْهُ بِهَا كُرْبَةً مِنْ كُرُبَاتِ يَوْمِ الْقِيَامَةِ، وَمَنْ سَتَرَ مُسْلِمًا سَتَرَهُ اللَّهُ يَوْمَ الْقِيَامَةِ».',
   'متفق عليه: رواه البخاري (2442)، ومسلم (2580).'],
@@ -2378,6 +2419,44 @@ function openIkhwa(){
   ]);
 }
 
+function openJar(){
+  knowSheet('الجار',[
+  ['مكانة الجار في القرآن',[
+    'قال تعالى: ﴿وَاعْبُدُوا اللَّهَ وَلَا تُشْرِكُوا بِهِ شَيْئًا ۖ وَبِالْوَالِدَيْنِ إِحْسَانًا وَبِذِي الْقُرْبَىٰ وَالْيَتَامَىٰ وَالْمَسَاكِينِ وَالْجَارِ ذِي الْقُرْبَىٰ وَالْجَارِ الْجُنُبِ وَالصَّاحِبِ بِالْجَنبِ وَابْنِ السَّبِيلِ وَمَا مَلَكَتْ أَيْمَانُكُمْ ۗ إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ مُخْتَالًا فَخُورًا﴾ (النساء 36). فقرن الله الإحسان إلى الجار بعبادته وتوحيده، وذكر الجار مرتين: ﴿الْجَارِ ذِي الْقُرْبَىٰ﴾ و﴿الْجَارِ الْجُنُبِ﴾.',
+    'وقال العلماء (كما في «تطريز رياض الصالحين» وغيره): الجيران ثلاثة: جار له ثلاثة حقوق، وهو الجار القريب المسلم، فله حق الرحم وحق الجوار وحق الإسلام. وجار له حقان، وهو الجار المسلم غير القريب، فله حق الجوار وحق الإسلام. وجار له حق واحد، وهو الجار الكافر، فله حق الجوار.'
+  ]],
+  ['وصية جبريل بالجار',[
+    'عن ابن عمر وعائشة رضي الله عنهم قالا: قال رسول الله ﷺ: «مَا زَالَ جِبْرِيلُ يُوصِينِي بِالْجَارِ حَتَّى ظَنَنْتُ أَنَّهُ سَيُوَرِّثُهُ» (رواه البخاري 6014، ومسلم 2624).',
+    'ومعناه: أن جبريل عليه السلام كرر الوصية بالجار حتى ظن النبي ﷺ أن الله سيجعل للجار نصيباً في ميراث جاره. وفيه (كما في «تطريز رياض الصالحين») تعظيم حق الجار والاعتناء به والاهتمام بشأنه.'
+  ]],
+  ['من هو الجار؟',[
+    'قال الشيخ ابن عثيمين رحمه الله في «شرح رياض الصالحين» (3/176): الجار هو الملاصق لك في بيتك، والقريب من ذلك، وقد وردت بعض الآثار بما يدل على أن الجار أربعون داراً من كل جانب. ولا شك أن الملاصق للبيت جار، وأما ما وراء ذلك فإن صحت الأخبار بذلك عن النبي ﷺ فالحق ما جاءت به، وإلا فإنه يرجع في ذلك إلى العرف، فما عدّه الناس جواراً فهو جوار.',
+    'وذكر موقع «الإسلام سؤال وجواب» أن كل ما ورد في تحديد الجوار بأربعين عن النبي ﷺ ضعيف لا يصح، وأن العلماء اختلفوا في حد الجوار على أقوال، والراجح الرجوع إلى العرف.',
+    'وعن عائشة رضي الله عنها قالت: «يَا رَسُولَ اللَّهِ، إِنَّ لِي جَارَيْنِ، فَإِلَى أَيِّهِمَا أُهْدِي؟ قَالَ: إِلَى أَقْرَبِهِمَا مِنْكِ بَابًا» (رواه البخاري 2259). قال الشيخ ابن باز رحمه الله في شرحه على «رياض الصالحين»: هذا يدل على أن العبرة في الجوار بقرب الباب لا بقرب الجدار، فالجيران متفاوتون، وكل من كان أقرب باباً فهو أحق بالإكرام والإحسان.'
+  ]],
+  ['حقوق الجار',[
+    'عن أبي هريرة رضي الله عنه أن رسول الله ﷺ قال: «مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيُكْرِمْ جَارَهُ، وَمَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيُكْرِمْ ضَيْفَهُ، وَمَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ» (متفق عليه). وفي رواية أبي شريح: «فَلْيُحْسِنْ إِلَى جَارِهِ».',
+    'قال الشيخ ابن باز رحمه الله: هذه الأحاديث تتعلق بالجار والصاحب، وكلها تدل على وجوب إكرام الجار، والإحسان إليه، وكف الأذى عنه، فالجار له حق عظيم.',
+    'وعن أبي شريح رضي الله عنه أن النبي ﷺ قال: «وَاللَّهِ لَا يُؤْمِنُ، وَاللَّهِ لَا يُؤْمِنُ، وَاللَّهِ لَا يُؤْمِنُ». قِيلَ: وَمَنْ يَا رَسُولَ اللَّهِ؟ قَالَ: «الَّذِي لَا يَأْمَنُ جَارُهُ بَوَايِقَهُ» (رواه البخاري 6016). والبوائق: الغوائل والشرور، والمراد من لا يأمن جاره أذاه وشره.',
+    'وعن عبد الله بن عمرو رضي الله عنهما أن النبي ﷺ قال: «خَيْرُ الْأَصْحَابِ عِنْدَ اللَّهِ خَيْرُهُمْ لِصَاحِبِهِ، وَخَيْرُ الْجِيرَانِ عِنْدَ اللَّهِ خَيْرُهُمْ لِجَارِهِ» (رواه الترمذي 1944، وصححه الألباني).',
+    'وعن أبي ذر رضي الله عنه قال: قال رسول الله ﷺ: «يَا أَبَا ذَرٍّ، إِذَا طَبَخْتَ مَرَقَةً فَأَكْثِرْ مَاءَهَا، وَتَعَاهَدْ جِيرَانَكَ» (رواه مسلم 2625).'
+  ]],
+  ['خطوات عملية',[
+    'هذه اقتراحات مني للتطبيق وليست نصوصاً:',
+    '• ابدأ بالسلام على جارك وابتسم في وجهه، وتعرّف على اسمه وحاله.',
+    '• شاركه من طعامك ولو بالقليل، وابدأ بالأقرب باباً منك.',
+    '• لا تؤذه بصوت عالٍ أو رمي نفايات أو سد طريق أو سيارة تعيق خروجه.',
+    '• عُد مريضهم، وعزِّ مصابهم، وفرّح فرحهم، وحافظ على بيتهم إذا غابوا.',
+    '• إذا أساء إليك فاعفُ وادعُ له، فالجار يُكسَب بالإحسان.'
+  ]],
+  ['المصدر وتخريج الأحاديث',[
+    'تحققت من نصوص الأحاديث ودرجاتها من «الموسوعة الحديثية» (الدرر السنية) وموسوعة «الأحاديث النبوية» ومواقع الحديث لهذه المواضع: حديث وصية جبريل بالجار (البخاري 6014، ومسلم 2624)، وحديث أبي شريح «والله لا يؤمن» (البخاري 6016)، وحديث «خير الجيران» (الترمذي 1944، وصححه الألباني)، وحديث أبي ذر (مسلم 2625).',
+    'وكلام الشيخ ابن عثيمين من «شرح رياض الصالحين» (3/176) كما نقله موقع «الإسلام سؤال وجواب»، وكلام الشيخ ابن باز من شرحه على «رياض الصالحين» في موقعه الرسمي (binbaz.org.sa)، نقلتهما بمعناهما. ولم أجد في هذه الجولة كلاماً محدداً مؤكداً لشيخ الإسلام ابن تيمية في حق الجار، فلم أنسب إليه شيئاً.',
+    'وحديث «من كان يؤمن بالله واليوم الآخر فليكرم جاره» كتبته بنصه كما نقله الشيخ ابن باز في شرحه، وعزوته «متفق عليه» دون أرقام لأني لم أفتح ألفاظ الصحيحين. وحديث عائشة في الجارين (البخاري 2259) تحققت من لفظه كما نقله الشيخ ابن باز، ومن عزوه من شرح الحديث، ولم أفتح رقمه. والآيات من حفظي، فراجعها على المصحف.'
+  ]]
+  ]);
+}
+
 var TAAMUL_TAB='ahl';
 function openTaamul(){
   var TT='فقه التعامل';
@@ -2393,7 +2472,7 @@ function openTaamul(){
     ahl:{d:'أقرب الناس إليك وأولاهم بحسن صحبتك: الوالدان والزوجان والأولاد والأقارب.',
       t:[{n:'بر الوالدين',f:'openBirr'},{n:'صلة الرحم والأقارب',f:'openRahim'},{n:'حقوق الزوجين وحسن العشرة',f:'openZawjain'},{n:'تربية الأولاد',f:'openAwlad'},{n:'التعامل مع الإخوة والأخوات',f:'openIkhwa'}]},
     nas:{d:'الجار والصاحب والزميل وعامة الناس، المسلم منهم وغير المسلم.',
-      t:['الجار','الصاحب والزميل','الصدق والأمانة في المعاملة','إفشاء السلام والكلمة الطيبة','حفظ اللسان من الغيبة والنميمة','العفو وحسن الظن','حق المسلم على المسلم','الإحسان إلى الضعفاء، والعدل مع غير المسلمين','النصيحة والاختلاف بأدب']}
+      t:[{n:'الجار',f:'openJar'},'الصاحب والزميل','الصدق والأمانة في المعاملة','إفشاء السلام والكلمة الطيبة','حفظ اللسان من الغيبة والنميمة','العفو وحسن الظن','حق المسلم على المسلم','الإحسان إلى الضعفاء، والعدل مع غير المسلمين','النصيحة والاختلاف بأدب']}
   };
   function draw(){
     seg.innerHTML='';panel.innerHTML='';
